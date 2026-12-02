@@ -280,6 +280,8 @@ func (gds *greptimedbDialectSuite) TestRejectedFeatures() {
 				{d.Insert("m").Rows(row).OnConflict(goqu.DoNothing()), "upsert"},
 				{d.Insert("m").Rows(row).OnConflict(goqu.DoUpdate("host", goqu.Record{"cpu": 1})), "upsert"},
 				{d.Insert("m").Rows(row).Returning("host"), "RETURNING clause"},
+				{d.Insert("m").Rows(row).Resolution(goqu.ResolveIgnore), "INSERT with IGNORE"},
+				{d.Insert("m").Rows(row).Resolution(goqu.ResolveReplace), "INSERT with REPLACE"},
 				{d.Delete("m").Order(goqu.C("ts").Asc()), "ORDER BY on DELETE"},
 				{d.Delete("m").Limit(1), "LIMIT on DELETE"},
 				{d.Delete("m").Returning("host"), "RETURNING clause"},
@@ -304,19 +306,4 @@ func (gds *greptimedbDialectSuite) TestRejectedFeatures() {
 
 func TestGreptimeDBDialectSuite(t *testing.T) {
 	suite.Run(t, new(greptimedbDialectSuite))
-}
-
-func (gds *greptimedbDialectSuite) TestInsertResolutionIsUnsupported() {
-	for name, d := range map[string]goqu.DialectWrapper{"greptimedb": dialect, "greptimedb-pg": pgDialect} {
-		gds.assertSQL(
-			sqlTestCase{
-				ds:  d.Insert("m").Rows(goqu.Record{"a": 1}).Resolution(goqu.ResolveIgnore),
-				err: "goqu: dialect does not support INSERT with IGNORE [dialect=" + name + "]",
-			},
-			sqlTestCase{
-				ds:  d.Insert("m").Rows(goqu.Record{"a": 1}).Resolution(goqu.ResolveReplace),
-				err: "goqu: dialect does not support INSERT with REPLACE [dialect=" + name + "]",
-			},
-		)
-	}
 }
