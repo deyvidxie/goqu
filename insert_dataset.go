@@ -244,6 +244,17 @@ func (id *InsertDataset) ClearOnConflict() *InsertDataset {
 	return id.copy(id.clauses.SetOnConflict(nil))
 }
 
+func (id *InsertDataset) Resolution(resolution exp.InsertResolution) *InsertDataset {
+	if !resolution.IsValid() {
+		return id.copy(id.clauses).SetError(errInvalidInsertResolution(resolution))
+	}
+	return id.copy(id.clauses.SetResolution(resolution))
+}
+
+func (id *InsertDataset) ClearResolution() *InsertDataset {
+	return id.copy(id.clauses.SetResolution(0))
+}
+
 // Get any error that has been set or nil if no error has been set.
 func (id *InsertDataset) Error() error {
 	return id.err

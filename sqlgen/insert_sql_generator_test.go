@@ -1489,3 +1489,37 @@ func (igs *insertSQLGeneratorSuite) TestGenerate_colsWithRows() {
 		insertTestCase{clause: ic, err: errColsWithRows, isPrepared: true},
 	)
 }
+
+func (igs *insertSQLGeneratorSuite) TestGenerate_resolution() {
+	ic := exp.NewInsertClauses().
+		SetInto(exp.NewIdentifierExpression("", "test", "")).
+		SetCols(exp.NewColumnListExpression(nil, "db", "a")).
+		SetVals([][]interface{}{{"a1"}})
+	ignore := ic.SetResolution(exp.IgnoreResolution)
+	replace := ic.SetResolution(exp.ReplaceResolution)
+	doNothing := exp.NewDoNothingConflictExpression()
+
+	igs.assertCases(sqlgen.NewInsertSQLGenerator("test", "db", sqlgen.DefaultDialectOptions()),
+		insertTestCase{clause: ignore, err: "goqu: dialect does not support INSERT with IGNORE [dialect=test]"},
+		insertTestCase{clause: replace, err: "goqu: dialect does not support INSERT with REPLACE [dialect=test]"},
+		insertTestCase{clause: ignore.SetResolution(0), sql: `INSERT INTO "test" ("a") VALUES ('a1')`},
+	)
+
+	opts := sqlgen.DefaultDialectOptions()
+	opts.ExcludedStyle = sqlgen.ExcludedRowAliasStyle
+	opts.InsertResolutionLookup = map[exp.InsertResolution]sqlgen.InsertResolutionOptions{
+		exp.IgnoreResolution:  {Clause: []byte("INSERT OR IGNORE INTO"), AllowsOnConflict: true},
+		exp.ReplaceResolution: {Clause: []byte("REPLACE INTO")},
+	}
+	const replaceWithConflict = "goqu: dialect does not support INSERT with REPLACE together with OnConflict or a row alias [dialect=test]"
+	igs.assertCases(sqlgen.NewInsertSQLGenerator("test", "db", opts),
+		insertTestCase{clause: ignore, sql: `INSERT OR IGNORE INTO "test" ("a") VALUES ('a1')`},
+		insertTestCase{
+			clause: ignore.SetOnConflict(doNothing),
+			sql:    `INSERT OR IGNORE INTO "test" ("a") VALUES ('a1') ON CONFLICT DO NOTHING`,
+		},
+		insertTestCase{clause: replace.SetCols(nil).SetVals(nil), sql: `REPLACE INTO "test" DEFAULT VALUES`},
+		insertTestCase{clause: replace.SetOnConflict(doNothing), err: replaceWithConflict},
+		insertTestCase{clause: replace.SetAlias(exp.NewIdentifierExpression("", "new", "")), err: replaceWithConflict},
+	)
+}

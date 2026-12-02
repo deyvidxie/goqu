@@ -148,3 +148,9 @@ func TestTimeFunctions(t *testing.T) {
 	assert.Equal(t, `SELECT CURRENT_TIMESTAMP(6), (NOW() AT TIME ZONE 'UTC') FROM "t" WHERE ("at" < (NOW() - ($1 * INTERVAL '1 DAY')))`, sql)
 	assert.Equal(t, []any{int64(1)}, args)
 }
+
+func TestInsertResolutionIsUnsupported(t *testing.T) {
+	_, _, err := goqu.Dialect("postgres").Insert("test").Rows(goqu.Record{"a": 1}).Resolution(goqu.ResolveIgnore).ToSQL()
+	assert.EqualError(t, err, "goqu: dialect does not support INSERT with IGNORE [dialect=postgres]")
+	assert.True(t, goqu.IsUnsupported(err))
+}

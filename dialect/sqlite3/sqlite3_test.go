@@ -831,3 +831,37 @@ func (st *sqlite3Suite) TestValsWithoutColsAndLimitZero() {
 func TestSqlite3Suite(t *testing.T) {
 	suite.Run(t, new(sqlite3Suite))
 }
+
+func (st *sqlite3Suite) TestInsertResolution() {
+	_, err := st.db.Exec("CREATE TABLE resolution (id INTEGER PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL DEFAULT 'd')")
+	st.Require().NoError(err)
+	t := st.T()
+	t.Cleanup(func() {
+		_, err := st.db.Exec("DROP TABLE resolution")
+		assert.NoError(t, err)
+	})
+	insert := func(record goqu.Record, resolution exp.InsertResolution) error {
+		_, err := st.db.Insert("resolution").Rows(record).Resolution(resolution).Executor().Exec()
+		return err
+	}
+	var rows []resolutionRow
+
+	_, err = st.db.Insert("resolution").Rows(goqu.Record{"id": 1, "a": "first"}).Executor().Exec()
+	st.Require().NoError(err)
+	_, err = st.db.Insert("resolution").Rows(goqu.Record{"id": 2, "a": nil}).Executor().Exec()
+	st.Require().Error(err)
+	st.Require().NoError(insert(goqu.Record{"id": 2, "a": nil}, goqu.ResolveIgnore))
+	st.Require().NoError(insert(goqu.Record{"id": 1, "a": "dup"}, goqu.ResolveIgnore))
+	_, err = st.db.Update("resolution").Set(goqu.Record{"b": "set"}).Executor().Exec()
+	st.Require().NoError(err)
+	st.Require().NoError(insert(goqu.Record{"id": 1, "a": "new"}, goqu.ResolveReplace))
+
+	st.Require().NoError(st.db.From("resolution").ScanStructs(&rows))
+	st.Equal([]resolutionRow{{ID: 1, A: "new", B: "d"}}, rows)
+}
+
+type resolutionRow struct {
+	ID int64  `db:"id"`
+	A  string `db:"a"`
+	B  string `db:"b"`
+}

@@ -378,3 +378,24 @@ func TestInsertWithoutRows(t *testing.T) {
 		assert.True(t, goqu.IsUnsupported(err), name)
 	}
 }
+
+func (sds *sqlite3DialectSuite) TestInsertResolution() {
+	ds := goqu.Dialect("sqlite3").Insert("test").Rows(goqu.Record{"a": 1})
+	upsert := goqu.DoUpdate("a", goqu.Record{"a": 2})
+	sds.assertSQL(
+		sqlTestCase{ds: ds.Resolution(goqu.ResolveIgnore), sql: "INSERT OR IGNORE INTO `test` (`a`) VALUES (1)"},
+		sqlTestCase{ds: ds.Resolution(goqu.ResolveReplace), sql: "INSERT OR REPLACE INTO `test` (`a`) VALUES (1)"},
+		sqlTestCase{
+			ds:  ds.Resolution(goqu.ResolveIgnore).OnConflict(upsert),
+			sql: "INSERT OR IGNORE INTO `test` (`a`) VALUES (1) ON CONFLICT  (a) DO UPDATE SET `a`=2",
+		},
+		sqlTestCase{
+			ds:  ds.Resolution(goqu.ResolveReplace).OnConflict(upsert),
+			sql: "INSERT OR REPLACE INTO `test` (`a`) VALUES (1) ON CONFLICT  (a) DO UPDATE SET `a`=2",
+		},
+		sqlTestCase{
+			ds:  goqu.Dialect("sqlite3").Insert("test").Resolution(goqu.ResolveIgnore),
+			sql: "INSERT OR IGNORE INTO `test` DEFAULT VALUES",
+		},
+	)
+}

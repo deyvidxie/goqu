@@ -7,6 +7,11 @@ import (
 	"github.com/doug-martin/goqu/v9/exp"
 )
 
+type InsertResolutionOptions struct {
+	Clause           []byte
+	AllowsOnConflict bool
+}
+
 type (
 	SQLFragmentType   int
 	ExcludedStyle     int
@@ -88,6 +93,9 @@ type (
 		UpdateClause []byte
 		// The INSERT fragment to use when generating sql. (DEFAULT=[]byte("INSERT INTO"))
 		InsertClause []byte
+		// The INSERT fragment that replaces InsertClause for each conflict resolution the dialect renders; a
+		// resolution missing here is unsupported. (DEFAULT=empty)
+		InsertResolutionLookup map[exp.InsertResolution]InsertResolutionOptions
 		// The SELECT fragment to use when generating sql. (DEFAULT=[]byte("SELECT"))
 		SelectClause []byte
 		// The DELETE fragment to use when generating sql. (DEFAULT=[]byte("DELETE"))

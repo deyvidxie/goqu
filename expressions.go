@@ -69,6 +69,11 @@ func DoNothing() exp.ConflictNothingExpression {
 //		INSERT INTO ... ON CONFLICT DO UPDATE SET a=b
 //	InsertConflict(DoUpdate("target_column", update).Where(Ex{"a": 1},...) ->
 //		INSERT INTO ... ON CONFLICT DO UPDATE SET a=b WHERE a=1
+const (
+	ResolveIgnore  = exp.IgnoreResolution
+	ResolveReplace = exp.ReplaceResolution
+)
+
 func DoUpdate(target string, update interface{}) exp.ConflictUpdateExpression {
 	return exp.NewDoUpdateConflictExpression(target, update)
 }

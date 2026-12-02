@@ -529,6 +529,24 @@ func (ids *insertDatasetSuite) TestAs() {
 	)
 }
 
+func (ids *insertDatasetSuite) TestResolution() {
+	bd := goqu.Insert("items").Resolution(goqu.ResolveIgnore)
+	ids.assertCases(
+		insertTestCase{
+			ds:      bd,
+			clauses: exp.NewInsertClauses().SetInto(goqu.C("items")).SetResolution(exp.IgnoreResolution),
+		},
+		insertTestCase{
+			ds:      bd.Resolution(goqu.ResolveReplace),
+			clauses: exp.NewInsertClauses().SetInto(goqu.C("items")).SetResolution(exp.ReplaceResolution),
+		},
+		insertTestCase{
+			ds:      bd.ClearResolution(),
+			clauses: exp.NewInsertClauses().SetInto(goqu.C("items")),
+		},
+	)
+}
+
 func (ids *insertDatasetSuite) TestClearOnConflict() {
 	du := goqu.DoUpdate("other_items", goqu.Record{"a": 1})
 
@@ -733,7 +751,7 @@ func TestInsertDataset(t *testing.T) {
 	suite.Run(t, new(insertDatasetSuite))
 }
 
-func TestInsertNilFromQueryAndOnConflictAreErrors(t *testing.T) {
+func TestInsertNilOrZeroSettersAreErrors(t *testing.T) {
 	bd := goqu.Insert("items").Rows(goqu.Record{"a": 1})
 	for name, c := range map[string]struct {
 		ds  *goqu.InsertDataset
@@ -746,6 +764,14 @@ func TestInsertNilFromQueryAndOnConflictAreErrors(t *testing.T) {
 		"OnConflict(nil)": {
 			bd.OnConflict(goqu.DoNothing()).OnConflict(nil),
 			"goqu: OnConflict requires a conflict expression; use ClearOnConflict to drop it",
+		},
+		"Resolution(0)": {
+			bd.Resolution(goqu.ResolveIgnore).Resolution(0),
+			"goqu: Resolution requires ResolveIgnore or ResolveReplace, got 0; use ClearResolution to drop it",
+		},
+		"Resolution(7)": {
+			bd.Resolution(7),
+			"goqu: Resolution requires ResolveIgnore or ResolveReplace, got 7; use ClearResolution to drop it",
 		},
 	} {
 		_, _, err := c.ds.ToSQL()

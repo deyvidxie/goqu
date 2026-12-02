@@ -395,6 +395,16 @@ func errTruncateCascadeNotSupported(dialect string, cascade bool) error {
 	return errors.NewUnsupportedError("dialect does not support %s in TRUNCATE [dialect=%s]", option, dialect)
 }
 
+func errInsertResolutionNotSupported(dialect string, resolution exp.InsertResolution) error {
+	return errors.NewUnsupportedError("dialect does not support INSERT with %s [dialect=%s]", resolution, dialect)
+}
+
+func errInsertResolutionWithConflictNotSupported(dialect string, resolution exp.InsertResolution) error {
+	return errors.NewUnsupportedError(
+		"dialect does not support INSERT with %s together with OnConflict or a row alias [dialect=%s]", resolution, dialect,
+	)
+}
+
 func errInsertRowAliasNotSupported(dialect string) error {
 	return errors.NewUnsupportedError("dialect does not support an INSERT row alias [dialect=%s]", dialect)
 }

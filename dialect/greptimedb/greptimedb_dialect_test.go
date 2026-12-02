@@ -305,3 +305,18 @@ func (gds *greptimedbDialectSuite) TestRejectedFeatures() {
 func TestGreptimeDBDialectSuite(t *testing.T) {
 	suite.Run(t, new(greptimedbDialectSuite))
 }
+
+func (gds *greptimedbDialectSuite) TestInsertResolutionIsUnsupported() {
+	for name, d := range map[string]goqu.DialectWrapper{"greptimedb": dialect, "greptimedb-pg": pgDialect} {
+		gds.assertSQL(
+			sqlTestCase{
+				ds:  d.Insert("m").Rows(goqu.Record{"a": 1}).Resolution(goqu.ResolveIgnore),
+				err: "goqu: dialect does not support INSERT with IGNORE [dialect=" + name + "]",
+			},
+			sqlTestCase{
+				ds:  d.Insert("m").Rows(goqu.Record{"a": 1}).Resolution(goqu.ResolveReplace),
+				err: "goqu: dialect does not support INSERT with REPLACE [dialect=" + name + "]",
+			},
+		)
+	}
+}

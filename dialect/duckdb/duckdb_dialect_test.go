@@ -341,3 +341,21 @@ func (sds *duckdbDialectSuite) TestEmptyInList() {
 func TestDatasetAdapterSuite(t *testing.T) {
 	suite.Run(t, new(duckdbDialectSuite))
 }
+
+func (sds *duckdbDialectSuite) TestInsertResolution() {
+	ds := goqu.Dialect("duckdb").Insert("test").Rows(goqu.Record{"a": 1})
+	sds.assertSQL(
+		sqlTestCase{ds: ds.Resolution(goqu.ResolveIgnore), sql: `INSERT OR IGNORE INTO "test" ("a") VALUES (1)`},
+		sqlTestCase{
+			ds:  ds.Resolution(goqu.ResolveReplace).Returning("a"),
+			sql: `INSERT OR REPLACE INTO "test" ("a") VALUES (1) RETURNING "a"`,
+		},
+	)
+	for _, r := range []exp.InsertResolution{goqu.ResolveIgnore, goqu.ResolveReplace} {
+		sds.assertSQL(sqlTestCase{
+			ds: ds.Resolution(r).OnConflict(goqu.DoNothing()),
+			err: "goqu: dialect does not support INSERT with " + r.String() +
+				" together with OnConflict or a row alias [dialect=duckdb]",
+		})
+	}
+}
