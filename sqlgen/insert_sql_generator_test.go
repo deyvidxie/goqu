@@ -1508,7 +1508,7 @@ func (igs *insertSQLGeneratorSuite) TestGenerate_resolution() {
 	opts := sqlgen.DefaultDialectOptions()
 	opts.ExcludedStyle = sqlgen.ExcludedRowAliasStyle
 	opts.InsertResolutionLookup = map[exp.InsertResolution]sqlgen.InsertResolutionOptions{
-		exp.IgnoreResolution:  {Clause: []byte("INSERT OR IGNORE INTO"), AllowsOnConflict: true},
+		exp.IgnoreResolution:  {Clause: []byte("INSERT OR IGNORE INTO"), AllowsOnConflictOrRowAlias: true},
 		exp.ReplaceResolution: {Clause: []byte("REPLACE INTO")},
 	}
 	const replaceWithConflict = "goqu: dialect does not support INSERT with REPLACE together with OnConflict or a row alias [dialect=test]"

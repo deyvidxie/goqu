@@ -93,7 +93,7 @@ func DialectOptions() *goqu.SQLDialectOptions {
 	opts.ConflictFragment = []byte("")
 	opts.ConflictDoUpdateFragment = []byte(" ON DUPLICATE KEY UPDATE ")
 	opts.InsertResolutionLookup = map[exp.InsertResolution]sqlgen.InsertResolutionOptions{
-		exp.IgnoreResolution:  {Clause: []byte("INSERT IGNORE INTO"), AllowsOnConflict: true},
+		exp.IgnoreResolution:  {Clause: []byte("INSERT IGNORE INTO"), AllowsOnConflictOrRowAlias: true},
 		exp.ReplaceResolution: {Clause: []byte("REPLACE INTO")},
 	}
 	opts.ConflictDoNothingFragment = []byte("")

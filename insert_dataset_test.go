@@ -751,7 +751,7 @@ func TestInsertDataset(t *testing.T) {
 	suite.Run(t, new(insertDatasetSuite))
 }
 
-func TestInsertNilOrZeroSettersAreErrors(t *testing.T) {
+func TestInsertInvalidSetterArgumentsAreErrors(t *testing.T) {
 	bd := goqu.Insert("items").Rows(goqu.Record{"a": 1})
 	for name, c := range map[string]struct {
 		ds  *goqu.InsertDataset

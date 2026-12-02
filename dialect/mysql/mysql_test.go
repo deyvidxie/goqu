@@ -987,6 +987,11 @@ func TestMysqlSuite(t *testing.T) {
 }
 
 func (mt *mysqlTest) TestInsertResolution() {
+	type resolutionRow struct {
+		ID int64  `db:"id"`
+		A  string `db:"a"`
+		B  string `db:"b"`
+	}
 	_, err := mt.db.Exec("CREATE TABLE `resolution` " +
 		"(`id` INT PRIMARY KEY, `a` VARCHAR(3) NOT NULL, `b` VARCHAR(3) NOT NULL DEFAULT 'd')")
 	mt.Require().NoError(err)
@@ -1020,10 +1025,4 @@ func (mt *mysqlTest) TestInsertResolution() {
 	mt.Require().NoError(insert(goqu.ResolveReplace, "new"))
 	scanRow()
 	mt.Equal(resolutionRow{ID: 1, A: "new", B: "d"}, row)
-}
-
-type resolutionRow struct {
-	ID int64  `db:"id"`
-	A  string `db:"a"`
-	B  string `db:"b"`
 }

@@ -833,6 +833,11 @@ func TestSqlite3Suite(t *testing.T) {
 }
 
 func (st *sqlite3Suite) TestInsertResolution() {
+	type resolutionRow struct {
+		ID int64  `db:"id"`
+		A  string `db:"a"`
+		B  string `db:"b"`
+	}
 	_, err := st.db.Exec("CREATE TABLE resolution (id INTEGER PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL DEFAULT 'd')")
 	st.Require().NoError(err)
 	t := st.T()
@@ -858,10 +863,4 @@ func (st *sqlite3Suite) TestInsertResolution() {
 
 	st.Require().NoError(st.db.From("resolution").ScanStructs(&rows))
 	st.Equal([]resolutionRow{{ID: 1, A: "new", B: "d"}}, rows)
-}
-
-type resolutionRow struct {
-	ID int64  `db:"id"`
-	A  string `db:"a"`
-	B  string `db:"b"`
 }

@@ -36,6 +36,9 @@ const (
 	MonthInterval       = exp.MonthInterval
 	QuarterInterval     = exp.QuarterInterval
 	YearInterval        = exp.YearInterval
+
+	ResolveIgnore  = exp.IgnoreResolution
+	ResolveReplace = exp.ReplaceResolution
 )
 
 // Applies a collation to an expression. The collation is either a name (string) or, to qualify it with a schema
@@ -69,11 +72,6 @@ func DoNothing() exp.ConflictNothingExpression {
 //		INSERT INTO ... ON CONFLICT DO UPDATE SET a=b
 //	InsertConflict(DoUpdate("target_column", update).Where(Ex{"a": 1},...) ->
 //		INSERT INTO ... ON CONFLICT DO UPDATE SET a=b WHERE a=1
-const (
-	ResolveIgnore  = exp.IgnoreResolution
-	ResolveReplace = exp.ReplaceResolution
-)
-
 func DoUpdate(target string, update interface{}) exp.ConflictUpdateExpression {
 	return exp.NewDoUpdateConflictExpression(target, update)
 }

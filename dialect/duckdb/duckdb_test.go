@@ -906,6 +906,11 @@ func TestDuckdbSuite(t *testing.T) {
 }
 
 func (st *duckdbSuite) TestInsertResolution() {
+	type resolutionRow struct {
+		ID int64  `db:"id"`
+		A  string `db:"a"`
+		B  string `db:"b"`
+	}
 	_, err := st.db.Exec(`CREATE TABLE "resolution" ("id" INTEGER PRIMARY KEY, "a" VARCHAR NOT NULL, "b" VARCHAR NOT NULL DEFAULT 'd')`)
 	st.Require().NoError(err)
 	t := st.T()
@@ -929,10 +934,4 @@ func (st *duckdbSuite) TestInsertResolution() {
 
 	st.Require().NoError(st.db.From("resolution").ScanStructs(&rows))
 	st.Equal([]resolutionRow{{ID: 1, A: "new", B: "set"}}, rows)
-}
-
-type resolutionRow struct {
-	ID int64  `db:"id"`
-	A  string `db:"a"`
-	B  string `db:"b"`
 }

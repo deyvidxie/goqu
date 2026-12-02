@@ -8,13 +8,16 @@ import (
 )
 
 func TestInsertResolution(t *testing.T) {
-	for r, name := range map[exp.InsertResolution]string{
-		exp.IgnoreResolution:  "IGNORE",
-		exp.ReplaceResolution: "REPLACE",
-		0:                     "0",
-		7:                     "7",
+	for r, want := range map[exp.InsertResolution]struct {
+		name  string
+		valid bool
+	}{
+		exp.IgnoreResolution:  {"IGNORE", true},
+		exp.ReplaceResolution: {"REPLACE", true},
+		0:                     {"0", false},
+		7:                     {"7", false},
 	} {
-		assert.Equal(t, name, r.String())
-		assert.Equal(t, name != "0" && name != "7", r.IsValid(), name)
+		assert.Equal(t, want.name, r.String())
+		assert.Equal(t, want.valid, r.IsValid(), want.name)
 	}
 }

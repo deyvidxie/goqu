@@ -97,7 +97,7 @@ func (isg *insertSQLGenerator) insertClause(ic exp.InsertClauses) ([]byte, error
 	if !ok {
 		return nil, errInsertResolutionNotSupported(isg.Dialect(), ic.Resolution())
 	}
-	if !resolution.AllowsOnConflict && (ic.OnConflict() != nil || ic.HasAlias()) {
+	if !resolution.AllowsOnConflictOrRowAlias && (ic.OnConflict() != nil || ic.HasAlias()) {
 		return nil, errInsertResolutionWithConflictNotSupported(isg.Dialect(), ic.Resolution())
 	}
 	return resolution.Clause, nil

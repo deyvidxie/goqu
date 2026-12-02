@@ -8,8 +8,8 @@ import (
 )
 
 type InsertResolutionOptions struct {
-	Clause           []byte
-	AllowsOnConflict bool
+	Clause                     []byte
+	AllowsOnConflictOrRowAlias bool
 }
 
 type (
@@ -93,8 +93,8 @@ type (
 		UpdateClause []byte
 		// The INSERT fragment to use when generating sql. (DEFAULT=[]byte("INSERT INTO"))
 		InsertClause []byte
-		// The INSERT fragment that replaces InsertClause for each conflict resolution the dialect renders; a
-		// resolution missing here is unsupported. (DEFAULT=empty)
+		// Per conflict resolution, the fragment that replaces InsertClause and whether OnConflict or a row alias may
+		// follow; a resolution missing here is unsupported. (DEFAULT=empty)
 		InsertResolutionLookup map[exp.InsertResolution]InsertResolutionOptions
 		// The SELECT fragment to use when generating sql. (DEFAULT=[]byte("SELECT"))
 		SelectClause []byte
