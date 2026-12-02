@@ -93,8 +93,7 @@ type (
 		UpdateClause []byte
 		// The INSERT fragment to use when generating sql. (DEFAULT=[]byte("INSERT INTO"))
 		InsertClause []byte
-		// Per conflict resolution, the fragment that replaces InsertClause and whether OnConflict or a row alias may
-		// follow; a resolution missing here is unsupported. (DEFAULT=empty)
+		// Per resolution, the fragment that replaces InsertClause; a resolution missing here is unsupported. (DEFAULT=empty)
 		InsertResolutionLookup map[exp.InsertResolution]InsertResolutionOptions
 		// The SELECT fragment to use when generating sql. (DEFAULT=[]byte("SELECT"))
 		SelectClause []byte

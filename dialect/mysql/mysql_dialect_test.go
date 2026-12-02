@@ -654,8 +654,15 @@ func (mds *mysqlDialectSuite) TestInsertResolution() {
 			sqlTestCase{ds: ds.Resolution(goqu.ResolveReplace).OnConflict(goqu.DoNothing()), err: replaceWithConflict},
 		)
 	}
-	mds.assertSQL(sqlTestCase{
-		ds:  goqu.Dialect("mysql8").Insert("test").Rows(goqu.Record{"a": 1}).Resolution(goqu.ResolveReplace).As("new"),
-		err: "goqu: dialect does not support INSERT with REPLACE together with OnConflict or a row alias [dialect=mysql8]",
-	})
+	mysql8 := goqu.Dialect("mysql8").Insert("test").Rows(goqu.Record{"a": 1}).As("new")
+	mds.assertSQL(
+		sqlTestCase{
+			ds:  mysql8.Resolution(goqu.ResolveReplace),
+			err: "goqu: dialect does not support INSERT with REPLACE together with OnConflict or a row alias [dialect=mysql8]",
+		},
+		sqlTestCase{
+			ds:  mysql8.Resolution(goqu.ResolveIgnore).OnConflict(goqu.DoUpdate("", goqu.Record{"a": goqu.Excluded("a")})),
+			sql: "INSERT IGNORE INTO `test` (`a`) VALUES (1) AS `new` ON DUPLICATE KEY UPDATE `a`=`new`.`a`",
+		},
+	)
 }

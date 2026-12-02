@@ -1521,5 +1521,9 @@ func (igs *insertSQLGeneratorSuite) TestGenerate_resolution() {
 		insertTestCase{clause: replace.SetCols(nil).SetVals(nil), sql: `REPLACE INTO "test" DEFAULT VALUES`},
 		insertTestCase{clause: replace.SetOnConflict(doNothing), err: replaceWithConflict},
 		insertTestCase{clause: replace.SetAlias(exp.NewIdentifierExpression("", "new", "")), err: replaceWithConflict},
+		insertTestCase{
+			clause: ignore.SetAlias(exp.NewIdentifierExpression("", "new", "")),
+			sql:    `INSERT OR IGNORE INTO "test" ("a") VALUES ('a1') AS "new"`,
+		},
 	)
 }
