@@ -92,6 +92,10 @@ func DialectOptions() *goqu.SQLDialectOptions {
 	delete(opts.JoinTypeLookup, exp.NaturalFullJoinType)
 	opts.ConflictFragment = []byte("")
 	opts.ConflictDoUpdateFragment = []byte(" ON DUPLICATE KEY UPDATE ")
+	opts.InsertResolutionLookup = map[exp.InsertResolution]sqlgen.InsertResolutionOptions{
+		exp.IgnoreResolution:  {Clause: []byte("INSERT IGNORE INTO"), AllowsOnConflictOrRowAlias: true},
+		exp.ReplaceResolution: {Clause: []byte("REPLACE INTO")},
+	}
 	opts.ConflictDoNothingFragment = []byte("")
 	opts.ExcludedStyle = sqlgen.ExcludedValuesFuncStyle
 	return opts

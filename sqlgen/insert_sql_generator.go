@@ -62,6 +62,11 @@ func (isg *insertSQLGenerator) Generate(
 		b.SetError(errInsertRowAliasNotSupported(isg.Dialect()))
 		return
 	}
+	insertClause, err := isg.insertClause(clauses)
+	if err != nil {
+		b.SetError(err)
+		return
+	}
 	for _, f := range isg.DialectOptions().InsertSQLOrder {
 		if b.Error() != nil {
 			return
@@ -70,7 +75,7 @@ func (isg *insertSQLGenerator) Generate(
 		case CommonTableSQLFragment:
 			isg.ExpressionSQLGenerator().Generate(b, clauses.CommonTables())
 		case InsertBeingSQLFragment:
-			isg.InsertBeginSQL(b)
+			b.Write(insertClause)
 		case IntoSQLFragment:
 			b.WriteRunes(isg.DialectOptions().SpaceRune)
 			isg.ExpressionSQLGenerator().Generate(b, clauses.Into())
@@ -84,9 +89,18 @@ func (isg *insertSQLGenerator) Generate(
 	}
 }
 
-// Adds the correct fragment to being an INSERT statement
-func (isg *insertSQLGenerator) InsertBeginSQL(b sqlbuilder.SQLBuilder) {
-	b.Write(isg.DialectOptions().InsertClause)
+func (isg *insertSQLGenerator) insertClause(ic exp.InsertClauses) ([]byte, error) {
+	if !ic.HasResolution() {
+		return isg.DialectOptions().InsertClause, nil
+	}
+	resolution, ok := isg.DialectOptions().InsertResolutionLookup[ic.Resolution()]
+	if !ok {
+		return nil, errInsertResolutionNotSupported(isg.Dialect(), ic.Resolution())
+	}
+	if !resolution.AllowsOnConflictOrRowAlias && (ic.OnConflict() != nil || ic.HasAlias()) {
+		return nil, errInsertResolutionWithConflictNotSupported(isg.Dialect(), ic.Resolution())
+	}
+	return resolution.Clause, nil
 }
 
 func (isg *insertSQLGenerator) InsertSQL(b sqlbuilder.SQLBuilder, ic exp.InsertClauses) {

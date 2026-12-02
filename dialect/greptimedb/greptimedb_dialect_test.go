@@ -280,6 +280,8 @@ func (gds *greptimedbDialectSuite) TestRejectedFeatures() {
 				{d.Insert("m").Rows(row).OnConflict(goqu.DoNothing()), "upsert"},
 				{d.Insert("m").Rows(row).OnConflict(goqu.DoUpdate("host", goqu.Record{"cpu": 1})), "upsert"},
 				{d.Insert("m").Rows(row).Returning("host"), "RETURNING clause"},
+				{d.Insert("m").Rows(row).Resolution(goqu.ResolveIgnore), "INSERT with IGNORE"},
+				{d.Insert("m").Rows(row).Resolution(goqu.ResolveReplace), "INSERT with REPLACE"},
 				{d.Delete("m").Order(goqu.C("ts").Asc()), "ORDER BY on DELETE"},
 				{d.Delete("m").Limit(1), "LIMIT on DELETE"},
 				{d.Delete("m").Returning("host"), "RETURNING clause"},

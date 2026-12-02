@@ -188,6 +188,17 @@ func (ics *insertClausesSuite) TestSetOnConflict() {
 	ics.Equal(ce2, c2.OnConflict())
 }
 
+func (ics *insertClausesSuite) TestSetResolution() {
+	c := exp.NewInsertClauses()
+	c2 := c.SetResolution(exp.IgnoreResolution)
+
+	ics.False(c.HasResolution())
+	ics.True(c2.HasResolution())
+	ics.Equal(exp.IgnoreResolution, c2.Resolution())
+	ics.False(c2.SetResolution(0).HasResolution())
+	ics.Equal(exp.IgnoreResolution, c2.SetOnConflict(exp.NewDoNothingConflictExpression()).Resolution())
+}
+
 func (ics *insertClausesSuite) TestReturning() {
 	cl := exp.NewColumnListExpression(nil, "db", exp.NewIdentifierExpression("", "", "col"))
 

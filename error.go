@@ -123,3 +123,9 @@ func errEmptyLockOf(method string) error {
 func errUncarriedClause(method, clause string) error {
 	return errors.NewInvalidExpressionError("SelectDataset.%s cannot carry the select's %s clause", method, clause)
 }
+
+func errInvalidInsertResolution(resolution exp.InsertResolution) error {
+	return errors.NewInvalidExpressionError(
+		"Resolution requires ResolveIgnore or ResolveReplace, got %s; use ClearResolution to drop it", resolution,
+	)
+}

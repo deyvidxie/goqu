@@ -11,6 +11,7 @@ import (
 
 	"github.com/doug-martin/goqu/v9"
 	_ "github.com/doug-martin/goqu/v9/dialect/mysql"
+	"github.com/doug-martin/goqu/v9/exp"
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/stretchr/testify/suite"
 )
@@ -983,4 +984,45 @@ func (mt *mysqlTest) TestValsWithoutColsAndLimitZero() {
 
 func TestMysqlSuite(t *testing.T) {
 	suite.Run(t, new(mysqlTest))
+}
+
+func (mt *mysqlTest) TestInsertResolution() {
+	type resolutionRow struct {
+		ID int64  `db:"id"`
+		A  string `db:"a"`
+		B  string `db:"b"`
+	}
+	_, err := mt.db.Exec("CREATE TABLE `resolution` " +
+		"(`id` INT PRIMARY KEY, `a` VARCHAR(3) NOT NULL, `b` VARCHAR(3) NOT NULL DEFAULT 'd')")
+	mt.Require().NoError(err)
+	defer func() {
+		_, err := mt.db.Exec("DROP TABLE `resolution`")
+		mt.NoError(err)
+	}()
+	insert := func(resolution exp.InsertResolution, a string) error {
+		ds := mt.db.Insert("resolution").Rows(goqu.Record{"id": 1, "a": a})
+		if resolution != 0 {
+			ds = ds.Resolution(resolution)
+		}
+		_, err := ds.Executor().Exec()
+		return err
+	}
+	var row resolutionRow
+	scanRow := func() {
+		found, err := mt.db.From("resolution").ScanStruct(&row)
+		mt.Require().NoError(err)
+		mt.Require().True(found)
+	}
+
+	mt.Require().Error(insert(0, "toolong"))
+	mt.Require().NoError(insert(goqu.ResolveIgnore, "toolong"))
+	mt.Require().NoError(insert(goqu.ResolveIgnore, "dup"))
+	scanRow()
+	mt.Equal(resolutionRow{ID: 1, A: "too", B: "d"}, row)
+
+	_, err = mt.db.Update("resolution").Set(goqu.Record{"b": "set"}).Where(goqu.C("id").Eq(1)).Executor().Exec()
+	mt.Require().NoError(err)
+	mt.Require().NoError(insert(goqu.ResolveReplace, "new"))
+	scanRow()
+	mt.Equal(resolutionRow{ID: 1, A: "new", B: "d"}, row)
 }

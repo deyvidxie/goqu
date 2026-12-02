@@ -36,6 +36,9 @@ const (
 	MonthInterval       = exp.MonthInterval
 	QuarterInterval     = exp.QuarterInterval
 	YearInterval        = exp.YearInterval
+
+	ResolveIgnore  = exp.IgnoreResolution
+	ResolveReplace = exp.ReplaceResolution
 )
 
 // Applies a collation to an expression. The collation is either a name (string) or, to qualify it with a schema

@@ -8,6 +8,7 @@
   * [Insert Map](#insert-map)
   * [Insert From Query](#insert-from-query)
   * [On Conflict](#onconflict)
+  * [Insert Ignore / Replace](#resolution)
   * [Returning](#returning)
   * [SetError](#seterror)
   * [Executing](#executing)
@@ -481,6 +482,35 @@ reference the tables of the `SELECT` in the update.
 
 MySQL has no conflict target (`ON DUPLICATE KEY UPDATE` fires on any unique key), so `DoUpdate` and `DoUpdateExcluded`
 take an empty target there; a non-empty target returns a `goqu.UnsupportedError`.
+
+<a name="resolution"></a>
+**Insert Ignore / Replace**
+
+`Resolution(goqu.ResolveIgnore)` and `Resolution(goqu.ResolveReplace)` render the dialect's own keyword, with that dialect's semantics. `ClearResolution()` drops it; any other value returns an `InvalidExpressionError`.
+
+```go
+// import _ "github.com/doug-martin/goqu/v9/dialect/mysql"
+
+sql, _, _ := goqu.Dialect("mysql").Insert("test").
+	Rows(goqu.Record{"a": "a"}).
+	Resolution(goqu.ResolveIgnore).
+	ToSQL()
+fmt.Println(sql)
+```
+
+Output:
+
+```
+INSERT IGNORE INTO `test` (`a`) VALUES ('a')
+```
+
+| | MySQL | SQLite3 | DuckDB |
+|---|---|---|---|
+| `ResolveIgnore` | `INSERT IGNORE INTO`: duplicate rows are discarded, too long or out-of-range values are adjusted and written, rows matching no partition are dropped | `INSERT OR IGNORE INTO`: rows failing UNIQUE, PRIMARY KEY, NOT NULL or CHECK are skipped; foreign keys still fail | `INSERT OR IGNORE INTO`: the same as `OnConflict(goqu.DoNothing())`; NOT NULL still fails |
+| `ResolveReplace` | `REPLACE INTO`: the conflicting row is deleted, then the new row inserted, so columns not inserted get their defaults | `INSERT OR REPLACE INTO`: as MySQL | `INSERT OR REPLACE INTO`: the conflicting row is updated in place, so columns not inserted keep their values |
+| with `OnConflict` | `ResolveIgnore` only | both | neither |
+
+Other dialects, and a combination the table rules out (including a MySQL 8 row alias with `ResolveReplace`), return a `goqu.UnsupportedError`.
 
 <a name="returning"></a>
 **Returning Clause**

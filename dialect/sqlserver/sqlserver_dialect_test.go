@@ -451,3 +451,11 @@ func TestInsertWithoutRows(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, `INSERT INTO "test" DEFAULT VALUES`, sql)
 }
+
+func (sds *sqlserverDialectSuite) TestInsertResolutionIsUnsupported() {
+	ds := goqu.Dialect("sqlserver").Insert("test").Rows(goqu.Record{"a": 1})
+	sds.assertSQL(
+		sqlTestCase{ds: ds.Resolution(goqu.ResolveIgnore), err: "goqu: dialect does not support INSERT with IGNORE [dialect=sqlserver]"},
+		sqlTestCase{ds: ds.Resolution(goqu.ResolveReplace), err: "goqu: dialect does not support INSERT with REPLACE [dialect=sqlserver]"},
+	)
+}

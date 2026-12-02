@@ -634,3 +634,35 @@ func TestInsertWithoutRows(t *testing.T) {
 		assert.Equal(t, want, sql, d)
 	}
 }
+
+func (mds *mysqlDialectSuite) TestInsertResolution() {
+	for _, d := range []string{"mysql", "mysql8", "mysql8nano"} {
+		ds := goqu.Dialect(d).Insert("test").Rows(goqu.Record{"a": 1})
+		replaceWithConflict := "goqu: dialect does not support INSERT with REPLACE together with OnConflict or a row alias " +
+			"[dialect=" + d + "]"
+		mds.assertSQL(
+			sqlTestCase{ds: ds.Resolution(goqu.ResolveIgnore), sql: "INSERT IGNORE INTO `test` (`a`) VALUES (1)"},
+			sqlTestCase{
+				ds:  ds.Resolution(goqu.ResolveIgnore).OnConflict(goqu.DoUpdate("", goqu.Record{"a": 2})),
+				sql: "INSERT IGNORE INTO `test` (`a`) VALUES (1) ON DUPLICATE KEY UPDATE `a`=2",
+			},
+			sqlTestCase{ds: ds.Resolution(goqu.ResolveReplace), sql: "REPLACE INTO `test` (`a`) VALUES (1)"},
+			sqlTestCase{
+				ds:  goqu.Dialect(d).Insert("test").Resolution(goqu.ResolveReplace),
+				sql: "REPLACE INTO `test` () VALUES ()",
+			},
+			sqlTestCase{ds: ds.Resolution(goqu.ResolveReplace).OnConflict(goqu.DoNothing()), err: replaceWithConflict},
+		)
+	}
+	mysql8 := goqu.Dialect("mysql8").Insert("test").Rows(goqu.Record{"a": 1}).As("new")
+	mds.assertSQL(
+		sqlTestCase{
+			ds:  mysql8.Resolution(goqu.ResolveReplace),
+			err: "goqu: dialect does not support INSERT with REPLACE together with OnConflict or a row alias [dialect=mysql8]",
+		},
+		sqlTestCase{
+			ds:  mysql8.Resolution(goqu.ResolveIgnore).OnConflict(goqu.DoUpdate("", goqu.Record{"a": goqu.Excluded("a")})),
+			sql: "INSERT IGNORE INTO `test` (`a`) VALUES (1) AS `new` ON DUPLICATE KEY UPDATE `a`=`new`.`a`",
+		},
+	)
+}

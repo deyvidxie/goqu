@@ -40,6 +40,10 @@ type (
 
 		OnConflict() ConflictExpression
 		SetOnConflict(expression ConflictExpression) InsertClauses
+
+		HasResolution() bool
+		Resolution() InsertResolution
+		SetResolution(resolution InsertResolution) InsertClauses
 	}
 	insertClauses struct {
 		commonTables []CommonTableExpression
@@ -51,6 +55,7 @@ type (
 		values       [][]interface{}
 		from         AppendableExpression
 		conflict     ConflictExpression
+		resolution   InsertResolution
 	}
 )
 
@@ -73,6 +78,7 @@ func (ic *insertClauses) clone() *insertClauses {
 		values:       ic.values,
 		from:         ic.from,
 		conflict:     ic.conflict,
+		resolution:   ic.resolution,
 	}
 }
 
@@ -231,5 +237,19 @@ func (ic *insertClauses) OnConflict() ConflictExpression {
 func (ic *insertClauses) SetOnConflict(expression ConflictExpression) InsertClauses {
 	ret := ic.clone()
 	ret.conflict = expression
+	return ret
+}
+
+func (ic *insertClauses) HasResolution() bool {
+	return ic.resolution != 0
+}
+
+func (ic *insertClauses) Resolution() InsertResolution {
+	return ic.resolution
+}
+
+func (ic *insertClauses) SetResolution(resolution InsertResolution) InsertClauses {
+	ret := ic.clone()
+	ret.resolution = resolution
 	return ret
 }
